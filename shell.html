@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111113"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>Трекер сна</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23c1b2ff' d='M10 1A11 11 0 1 0 23 14 10 10 0 0 1 10 1'/%3E%3C/svg%3E">
+<style>/*STYLE*/</style></head>
+<body>
+<main>
+<header><h1><svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true"><path fill="currentColor" d="M15.6 3.2a15 15 0 1 0 17 18.2A13.4 13.4 0 0 1 15.6 3.2Z"/><path fill="currentColor" d="M25 1q.5 6.1 6.6 6.6Q25.5 8 25 14.2 24.5 8 18.4 7.6 24.5 7 25 1ZM33 11q.3 3.7 4 4-3.7.3-4 4-.3-3.7-4-4 3.7-.3 4-4"/></svg>Трекер сна</h1>
+<button id="prefs" class="outline" aria-label="Настройки"><i data-icon="Settings2"></i><span>Настройки</span></button></header>
+<p id="warning" role="alert" hidden></p>
+<section class="map">
+<div class="between"><div class="row heading"><h2>Карта сна</h2><span id="count"></span></div>
+<div class="stepper"><button id="prev" aria-label="Предыдущий год"><i data-icon="ChevronLeft"></i></button><span id="year"></span><button id="next" aria-label="Следующий год"><i data-icon="ChevronRight"></i></button></div></div>
+<div id="heat" aria-label="Дни года"></div>
+<div class="between legend"><div id="legend"></div><button id="today"><i data-icon="LocateFixed"></i>Сегодня</button></div>
+</section>
+<div class="panels">
+<section id="editor">
+<div class="between"><h2 id="heading">Новая запись</h2>
+<div class="row dates"><button id="back" aria-label="Предыдущий день"><i data-icon="ChevronLeft"></i></button>
+<label class="date"><i data-icon="CalendarDays"></i><span id="dateText"></span><input id="date" type="date" min="0001-01-01" max="9999-12-31" aria-label="Дата пробуждения"></label>
+<button id="forward" aria-label="Следующий день"><i data-icon="ChevronRight"></i></button></div></div>
+<form id="record">
+<div class="fields">
+<label>Засыпание<div class="input"><i data-icon="Moon"></i><input id="bed" type="time" required value="23:00" aria-label="Засыпание"></div></label>
+<label>Пробуждение<div class="input"><i data-icon="Sun"></i><input id="wake" type="time" required value="07:00" aria-label="Пробуждение"></div></label>
+</div>
+<div class="between bottom"><div><span class="muted">Длительность</span><output id="duration" aria-live="polite"></output></div><div class="row">
+<button type="button" class="trash" id="remove" hidden aria-label="Удалить запись" title="Удалить запись"><i data-icon="Trash2"></i></button>
+<button class="primary" id="save"><i data-icon="Check"></i>Сохранить</button></div></div>
+<p class="error" hidden id="error" role="alert"></p></form></section>
+<section class="averages"><h2>Средняя длительность</h2><div id="stats"></div></section>
+</div>
+</main>
+<dialog id="settings"><form id="limits">
+<div class="between"><h2>Цветовые пороги</h2><button type="button" class="close" aria-label="Закрыть"><i data-icon="X"></i></button></div>
+<p>Укажите длительность сна в часах и минутах. Карта обновится для всех лет.</p>
+<div class="fields">
+<label><span class="row"><b class="yellow"></b>Жёлтый от</span><div class="input"><input id="low" type="time" required aria-label="Жёлтый от"></div></label>
+<label><span class="row"><b class="green"></b>Зелёный от</span><div class="input"><input id="high" type="time" required aria-label="Зелёный от"></div></label>
+</div><p id="thresholdError" class="error" hidden role="alert"></p>
+<div class="between"><button id="reset" type="button">По умолчанию</button><button class="primary">Применить</button></div></form></dialog>
+<dialog id="confirm"><h2>Удалить запись?</h2><p id="delText"></p><div class="between"><button class="close">Отмена</button><button id="delete">Удалить</button></div></dialog>
+<div id="tip" hidden></div><div id="toast" role="status" hidden></div>
+<script>/*JS*/</script></body></html>
