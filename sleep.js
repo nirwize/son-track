@@ -36,13 +36,52 @@ function description(k){
  const r=data.days[k]
  return short(parse(k))+' · '+(r?r.bed+' – '+r.wake+' · '+pretty(lengthOf(r)):'Нет данных')
 }
+let mode='year'
+document.querySelectorAll('[data-mode]').forEach(btn=>btn.onclick=()=>{
+ mode=btn.dataset.mode
+ displayMap()
+})
+function calendar(first,last){
+ const grid=document.createElement('div')
+ grid.className='calendar '+mode
+ for(const name of ['Пн','Вт','Ср','Чт','Пт','Сб','Вс']){
+ const label=document.createElement('span')
+ label.textContent=name
+ grid.append(label)
+ }
+ for(let d=first;d<=last;d=offset(d,1)){
+ const k=key(d),r=data.days[k],cell=document.createElement('button')
+ cell.className='day'+(k===selected?' selected':'')+(k===today?' now':'')
+ cell.style.gridColumn=weekday(d)+1
+ cell.dataset.key=k
+ cell.setAttribute('aria-label',description(k))
+ cell.setAttribute('aria-pressed',String(k===selected))
+ cell.tabIndex=k===selected?0:-1
+ cell.innerHTML='<span>'+d.getDate()+'</span><b class="'+(r?color(lengthOf(r)):'grey')+'"></b><small>'+(r?time(lengthOf(r)):'—')+'</small>'
+ grid.append(cell)
+ }
+ $('#heat').append(grid)
+}
 function displayMap(){
  const y=selected.slice(0,4)
  $('#heat').replaceChildren();$('#year').textContent=y
- $('#prev').disabled=y==='0001';$('#next').disabled=y==='9999'
- const first=parse(y+'-01-01'),last=parse(y+'-12-31')
+ document.querySelectorAll('[data-mode]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.mode===mode)))
+ const d=parse(selected)
+ let first=parse(y+'-01-01'),last=parse(y+'-12-31')
+ if(mode==='month'){
+ first=parse(selected.slice(0,7)+'-01')
+ last=new Date(first);last.setMonth(last.getMonth()+1,0)
+ const title=fmt(d,{month:'long',year:'numeric'}).replace(/\s*г\.$/,'')
+ $('#year').textContent=title[0].toUpperCase()+title.slice(1)
+ }else if(mode==='week'){
+ first=offset(d,-weekday(d));last=offset(first,6)
+ $('#year').textContent=short(first)+' – '+short(last)+' '+last.getFullYear()
+ }
+ $('#prev').disabled=key(first)==='0001-01-01'
+ $('#next').disabled=last>=parse('9999-12-31')
+ $('#prev').ariaLabel='Назад';$('#next').ariaLabel='Вперёд'
  const size=Math.round((last-first)/86400000)+1
- const count=Object.keys(data.days).filter(k=>k.startsWith(y+'-')).length
+ const count=Object.keys(data.days).filter(k=>k>=key(first)&&k<=key(last)).length
  $('#count').textContent=count+' из '+size+' дней'
  function block(start,end){
  const row=document.createElement('div')
@@ -69,7 +108,8 @@ function displayMap(){
  }
  $('#heat').append(row)
  }
- if(compact.matches){block(first,parse(y+'-06-30'));block(parse(y+'-07-01'),last)}else block(first,last)
+ if(mode!=="year")calendar(first,last)
+ else if(compact.matches){block(first,parse(y+'-06-30'));block(parse(y+'-07-01'),last)}else block(first,last)
  const a=hours(data.low),b=hours(data.high)
  $('#legend').innerHTML=[['red','Менее '+a+' ч'],['yellow',a+' – '+b+' ч'],['green','От '+b+' ч'],['grey','Нет данных']].map(([c,label])=>'<span><b class="'+c+'"></b>'+label+'</span>').join('')
 }
@@ -104,8 +144,16 @@ function select(k,focus=false){
  calculate();displayMap();stats()
  if(focus)$('#heat .selected').focus({preventScroll:true})
 }
-function moveYear(n){
+function movePeriod(n){
  const d=parse(selected),month=d.getMonth()
+ if(mode==='week')return select(key(offset(d,n*7)))
+ if(mode==='month'){
+ const day=d.getDate()
+ d.setMonth(month+n,1)
+ const end=new Date(d);end.setMonth(d.getMonth()+1,0)
+ d.setDate(Math.min(day,end.getDate()))
+ return select(key(d))
+ }
  d.setFullYear(d.getFullYear()+n)
  if(d.getMonth()!==month)d.setDate(0)
  select(key(d))
@@ -113,7 +161,7 @@ function moveYear(n){
 let lastTouch=-Infinity
 $('#heat').onclick=e=>{if(e.detail&&performance.now()-lastTouch<500)return;const k=e.target.dataset.key;if(k){select(k);if(compact.matches&&$('#editor').getBoundingClientRect().bottom>innerHeight)$('#editor').scrollIntoView({block:'nearest',behavior:'smooth'})}}
 $('#heat').onkeydown=e=>{
- const shift={ArrowLeft:-7,ArrowRight:7,ArrowUp:-1,ArrowDown:1}[e.key]
+ const shift=(mode==='year'?{ArrowLeft:-7,ArrowRight:7,ArrowUp:-1,ArrowDown:1}:{ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7})[e.key]
  if(shift){e.preventDefault();select(key(offset(parse(selected),shift)),true)}
 }
 function showTip(cell,touch){
@@ -159,7 +207,7 @@ heat.onpointercancel=heat.onpointerup=e=>{
  }
 }
 window.addEventListener('scroll',()=>$('#tip').hidden=true)
-$('#prev').onclick=()=>moveYear(-1);$('#next').onclick=()=>moveYear(1)
+$('#prev').onclick=()=>movePeriod(-1);$('#next').onclick=()=>movePeriod(1)
 $('#back').onclick=()=>select(key(offset(parse(selected),-1)))
 $('#forward').onclick=()=>select(key(offset(parse(selected),1)))
 $('#date').oninput=$('#date').onchange=e=>{if(e.target.value!==selected)select(e.target.value)}
